@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/island/island"],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTitleText": "狐岛守卫战",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#183445"
+  }
+}

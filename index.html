@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <title>狐岛守卫战</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at center, #305967, #11283a 75%);
+      height: 100vh;
+      height: 100dvh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, sans-serif;
+    }
+    main {
+      position: relative;
+      width: min(100vw, 56.25dvh, 620px);
+      aspect-ratio: 9/16;
+      box-shadow: 0 18px 70px #03162588;
+      overflow: hidden;
+      container-type: inline-size;
+      background: #fff2cf;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    @media (min-width: 550px) {
+      main {
+        border-radius: 24px;
+      }
+    }
+  </style>
+  <main>
+    <canvas
+      width="1188"
+      height="2112"
+      aria-label="狐岛守卫战，拖动伙伴到草地上，同级合成，击破彩蛋获得伙伴"
+    ></canvas>
+  </main>
+  <script src="minigame/core.js"></script>
+  <script>
+    const canvas = document.querySelector('canvas'),
+      ctx = canvas.getContext('2d')
+    const height = Math.min(
+      832,
+      Math.max(704, Math.round((396 * innerHeight) / innerWidth)),
+    )
+    canvas.height = height * 3
+    canvas.parentElement.style.aspectRatio = '396 / ' + height
+    canvas.parentElement.style.width =
+      'min(100vw, ' + 39600 / height + 'dvh, 620px)'
+    ctx.scale(3, 3)
+    const samples = new Map()
+    const audio = {
+      play(name) {
+        if (!samples.has(name))
+          samples.set(name, new Audio('minigame/sfx/' + name + '.wav'))
+        const sample = samples.get(name)
+        sample.currentTime = 0
+        sample.play().catch((error) => {
+          if (error.name !== 'AbortError')
+            console.warn('音效播放失败', name, error)
+        })
+      },
+      stop() {
+        for (const sample of samples.values()) sample.pause()
+      },
+    }
+    const game = createGame(
+      ctx,
+      () => document.createElement('canvas'),
+      {
+        read: (key) => localStorage.getItem(key),
+        write: (key, value) => localStorage.setItem(key, value),
+      },
+      audio,
+      height,
+    )
+    function bind(name, method) {
+      canvas.addEventListener(name, (e) => {
+        const r = canvas.getBoundingClientRect()
+        if (method === 'down') canvas.setPointerCapture(e.pointerId)
+        game[method](
+          e.pointerId,
+          ((e.clientX - r.left) * 396) / r.width,
+          ((e.clientY - r.top) * height) / r.height,
+        )
+      })
+    }
+    bind('pointerdown', 'down')
+    bind('pointermove', 'move')
+    bind('pointerup', 'up')
+    bind('pointercancel', 'cancel')
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) game.hide()
+    })
+    function loop() {
+      game.frame()
+      requestAnimationFrame(loop)
+    }
+    loop()
+  </script>
+</html>
